@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Unijos Geology CMS</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 400px; margin: 80px auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input { width: 100%; padding: 10px; box-sizing: border-box; }
+        button { padding: 10px 20px; background: #0E76A8; color: white; border: none; cursor: pointer; }
+        button:hover { background: #000080; }
+        .error { color: red; margin-bottom: 15px; }
+        .hint { color: #666; font-size: 12px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h2>Admin Login</h2>
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+    <form method="post" action="/admin/login">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" name="username" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" required>
+            </div>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Login</button>
+    </form>
+    <p class="hint">This system requires secure authentication. Contact your administrator for login credentials.</p>
+</body>
+</html>
