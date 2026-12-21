@@ -21,15 +21,16 @@
         <div class="error">{{ error }}</div>
     {% endif %}
     <form method="post" action="/admin/login">
-        <div class="form-group">
-            <label>Username</label>
-            <input type="text" name="username" required>
-        </div>
-        <div class="form-group">
-            <label>Password</label>
-            <input type="password" name="password" required>
-        </div>
-        <button type="submit">Login</button>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" name="username" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" required>
+            </div>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Login</button>
     </form>
     <p class="hint">This system requires secure authentication. Contact your administrator for login credentials.</p>
 </body>

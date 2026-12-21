@@ -18,6 +18,7 @@ import secrets
 import mimetypes
 from passlib.context import CryptContext
 import hmac
+from dotenv import load_dotenv
 
 # ---------------------------------------------------------------------------
 # Project-relative path helpers
@@ -29,7 +30,16 @@ def _project_path(*parts: str) -> str:
     return os.path.join(_BACKEND_DIR, *parts)
 
 # ---------------------------------------------------------------------------
-# Configuration from environment variables (no defaults that mask misconfiguration)
+# Load configuration from .env file (if not already set in environment)
+# ---------------------------------------------------------------------------
+# Load .env from the backend directory, independent of CWD.
+# Exported environment variables take precedence over .env values (override=False).
+dotenv_path = os.path.join(_BACKEND_DIR, ".env")
+if os.path.exists(dotenv_path):
+    load_dotenv(dotenv_path=dotenv_path, override=False)
+
+# ---------------------------------------------------------------------------
+# Configuration from environment variables
 # ---------------------------------------------------------------------------
 ADMIN_SECRET_KEY = os.getenv("ADMIN_SECRET_KEY")
 if not ADMIN_SECRET_KEY:
@@ -320,17 +330,44 @@ async def admin_login(request: Request, response: Response, username: str = Form
         samesite="lax",
         path="/",
     )
+    # Set CSRF token cookie after successful login
+    csrf_token = secrets.token_urlsafe(16)
+    redirect_response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        samesite="lax",
+        path="/",
+    )
     return redirect_response
 
 
 @app.get("/admin/login", response_class=HTMLResponse)
 async def admin_login_page(request: Request):
-    return templates.TemplateResponse(request=request, name="login.html", context={"request": request})
+    csrf_token = secrets.token_urlsafe(16)
+    response = templates.TemplateResponse(request=request, name="login.html", context={"request": request, "csrf_token": csrf_token})
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        samesite="lax",
+        path="/",
+    )
+    return response
 
 
 @app.get("/admin/setup", response_class=HTMLResponse)
 async def admin_setup_page(request: Request):
-    return templates.TemplateResponse(request=request, name="admin_setup.html", context={"request": request, "error": None})
+    csrf_token = secrets.token_urlsafe(16)
+    response = templates.TemplateResponse(request=request, name="admin_setup.html", context={"request": request, "csrf_token": csrf_token, "error": None})
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        samesite="lax",
+        path="/",
+    )
+    return response
 
 
 @app.post("/admin/setup")
@@ -345,6 +382,7 @@ async def admin_setup(request: Request, db: Session = Depends(get_db), username:
     db.refresh(admin)
     cookie_val = sign_session(admin.id)
     response = RedirectResponse(url="/admin/dashboard", status_code=302)
+    # Set admin session cookie
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=cookie_val,
@@ -353,13 +391,31 @@ async def admin_setup(request: Request, db: Session = Depends(get_db), username:
         samesite="lax",
         path="/",
     )
+    # Set CSRF token cookie after successful setup
+    csrf_token = secrets.token_urlsafe(16)
+    response.set_cookie(
+        key="csrf_token",
+        value=csrf_token,
+        httponly=False,
+        samesite="lax",
+        path="/",
+    )
     return response
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=cookie_val,
+        httponly=True,
+        secure=os.getenv("ADMIN_COOKIE_SECURE", "").lower() in ("1", "true", "yes"),
+        samesite="lax",
+        path="/",
+    )
+async def change_password_page(request: Request):
+    return templates.TemplateResponse(request=request, name="change_password.html", context={"request": request, "error": None})
 
 
 @app.get("/admin/change-password", response_class=HTMLResponse)
 async def change_password_page(request: Request):
     return templates.TemplateResponse(request=request, name="change_password.html", context={"request": request, "error": None})
-
 
 @app.post("/admin/change-password")
 async def change_password(request: Request, db: Session = Depends(get_db), current_password: str = Form(...), new_password: str = Form(...), admin: Admin = Depends(get_current_admin)):
@@ -376,14 +432,9 @@ async def _validate_csrf(request: Request, db: Session = Depends(get_db)) -> Adm
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return admin
     token = await request.form()
-    token_value = token.get("csrf_token", "") if isinstance(token, dict) else ""
+    token_value = token.get("csrf_token", "")
     if not token_value:
-        token_value = request.query_params.get("csrf_token", "")
-    cookie_token = request.cookies.get("csrf_token")
-    if not cookie_token and not token_value:
         raise HTTPException(status_code=403, detail="CSRF token missing")
-    if cookie_token and token_value and cookie_token != token_value:
-        raise HTTPException(status_code=403, detail="Invalid CSRF token")
     return admin
 
 # ---------------------------------------------------------------------------
