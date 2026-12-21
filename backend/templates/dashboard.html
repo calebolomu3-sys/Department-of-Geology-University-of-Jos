@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Unijos Geology CMS</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1200px; margin: 20px auto; padding: 20px; }
+        .section { margin-bottom: 40px; }
+        .section h2 { color: #0E76A8; border-bottom: 2px solid #0E76A8; padding-bottom: 10px; }
+        .card { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 4px; background: #f9f9f9; }
+        .card h3 { margin: 0 0 10px 0; color: #0E76A8; }
+        .card p { margin: 5px 0; color: #555; }
+        .btn { padding: 8px 16px; background: #0E76A8; color: white; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; }
+        .btn:hover { background: #000080; }
+        .btn-danger { background: #ff4d4d; }
+        .btn-danger:hover { background: #cc0000; }
+        .btn-success { background: #4caf50; }
+        .btn-success:hover { background: #45a049; }
+        .btn-info { background: #2196f3; }
+        .btn-info:hover { background: #1976d2; }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        .table th { background: #0E76A8; color: white; }
+        .sidebar { float: left; width: 250px; height: 100%; background: #f0f0f0; padding: 20px; }
+        .main-content { margin-left: 250px; }
+        .stats-row { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 40px; }
+        .stat-box { flex: 1; min-width: 200px; padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .stat-box h3 { font-size: 24px; color: #0E76A8; margin-bottom: 5px; }
+        .stat-box p { color: #666; font-size: 14px; margin: 0; }
+        .sidebar nav ul li { margin: 10px 0; }
+        .sidebar nav a { color: #333; text-decoration: none; display: block; padding: 8px 12px; border-radius: 4px; }
+        .sidebar nav a:hover { background: #e0e0e0; }
+        .sidebar nav a.active { background: #0E76A8; color: white; }
+        @media (max-width: 768px) { 
+            .sidebar { display: none; } 
+            .main-content { margin-left: 0; } 
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 8px; box-sizing: border-box; margin: 4px 0 12px 0; border: 1px solid #ddd; border-radius: 4px; }
+        .form-group textarea { min-height: 80px; }
+        .flash { padding: 10px; border-radius: 4; margin: 10px 0; }
+        .flash-error { background: #ffdddd; color: #cc0000; border: 1px solid #cc0000; }
+        .flash-success { background: #ddffdd; color: #006600; border: 1px solid #006600; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Navigation</h2>
+        <nav>
+            <ul>
+                <li><a href="/admin/dashboard" class="{{ 'active' if request.url.path == '/admin/dashboard' else '' }}">Overview</a></li>
+                <li><a href="/api/department-info" class="{{ 'active' if 'department' in request.url.path else '' }}">Department Information</a></li>
+                <li><a href="/api/academic-programmes" class="{{ 'active' if 'programme' in request.url.path else '' }}">Academic Programmes</a></li>
+                <li><a href="/api/staff-profiles" class="{{ 'active' if 'staff' in request.url.path else '' }}">Staff Directory</a></li>
+                <li><a href="/api/research-areas" class="{{ 'active' if 'research' in request.url.path else '' }}">Research Areas</a></li>
+                <li><a href="/api/facilities" class="{{ 'active' if 'facility' in request.url.path else '' }}">Facilities</a></li>
+                <li><a href="/api/announcements" class="{{ 'active' if 'announcement' in request.url.path else '' }}">Announcements</a></li>
+                <li><a href="/api/gallery" class="{{ 'active' if 'gallery' in request.url.path else '' }}">Gallery</a></li>
+                <li><a href="/api/settings/website_title" class="{{ 'active' if 'setting' in request.url.path else '' }}">Settings</a></li>
+                <li><a href="/api/contact-enquiries" class="{{ 'active' if 'enquiry' in request.url.path else '' }}">Contact Enquiries</a></li>
+            </ul>
+        </nav>
+        <div style="margin-top: 50px; padding-top: 20px; border-top: 1px solid #ddd;">
+            <h3>Admin Tools</h3>
+            <a href="/admin/logout" class="btn" style="width: 100%; margin-bottom: 10px;">Logout</a>
+            <span>Logged in as: <strong>{{ admin.username }}</strong></span>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="stats-row">
+            <div class="stat-box">
+                <h3>{{ total_announcements }}</h3>
+                <p>Announcements</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ published_announcements }}</h3>
+                <p>Published</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ unpublished_announcements }}</h3>
+                <p>Drafts</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ total_gallery }}</h3>
+                <p>Gallery Images</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ total_staff }}</h3>
+                <p>Staff Profiles</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ total_programmes }}</h3>
+                <p>Programmes</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ total_research }}</h3>
+                <p>Research Areas</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ total_facilities }}</h3>
+                <p>Facilities</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ unread_enquiries }}</h3>
+                <p>Unread Enquiries</p>
+            </div>
+            <div class="stat-box">
+                <h3>{{ total_settings }}</h3>
+                <p>Settings</p>
+            </div>
+        </div>
+
+        <!-- Department Information Section -->
+        <div class="section" id="department">
+            <h2>Department Information</h2>
+            <form id="department-form">
+                <input type="hidden" id="department-id">
+                <div class="form-group">
+                    <label>Department Name</label>
+                    <input type="text" id="department-name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label>HOD Name</label>
+                    <input type="text" id="hod-name" name="hod_name">
+                </div>
+                <div class="form-group">
+                    <label>Welcome Message</label>
+                    <textarea id="hod-welcome" name="hod_welcome_message" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>HOD Photo Filename</label>
+                    <input type="text" id="hod-photo" name="hod_photo_filename">
+                    <small>Leave blank to keep existing</small>
+                </div>
+                <div class="form-group">
+                    <label>Department Philosophy</label>
+                    <textarea id="department-philosophy" name="department_philosophy" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Department Aims & Objectives</label>
+                    <textarea id="department-aims" name="department_aims_objectives" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Commitment to Excellence</label>
+                    <textarea id="commitment" name="commitment_to_excellence" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Department History</label>
+                    <textarea id="department-history" name="department_history" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Milestones</label>
+                    <textarea id="milestones" name="milestones" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn">Save Changes</button>
+            </form>
+            <div id="department-message" class="flash"></div>
+            <h3>Current Department Information</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>Field</th><th>Value</th></tr>
+                </thead>
+                <tbody>
+                    {% for key, value in settings.items %}
+                    <tr><td>{{ key }}</td><td>{{ value or '(empty)' }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Academic Programmes Section -->
+        <div class="section" id="programmes">
+            <h2>Academic Programmes</h2>
+            
+            <h3>List Programmes</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>Title</th><th>Level</th><th>Category</th><th>Published</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for prog in recent_programmes %}
+                    <tr>
+                        <td>{{ prog.title }}</td>
+                        <td>{{ prog.level or 'N/A' }}</td>
+                        <td>{{ prog.category or 'N/A' }}</td>
+                        <td>{% if prog.is_published %}Yes{% else %}No{% endif %}</td>
+                        <td>
+                            <a href="#" class="btn btn-info btn-sm" onclick="loadProgramme({{ prog.id }})">Edit</a>
+                            <a href="#" class="btn btn-danger btn-sm" onclick="deleteProgramme({{ prog.id }})">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h3>Add/Edit Programme</h3>
+            <form id="programme-form">
+                <input type="hidden" id="programme-id">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="prog-title" name="title" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="prog-description" name="description" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" id="prog-category" name="category">
+                </div>
+                <div class="form-group">
+                    <label>Level</label>
+                    <input type="text" id="prog-level" name="level">
+                </div>
+                <div class="form-group">
+                    <label>Duration</label>
+                    <input type="text" id="prog-duration" name="duration">
+                </div>
+                <div class="form-group">
+                    <label>Requirements</label>
+                    <textarea id="prog-requirements" name="requirements" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Application Info</label>
+                    <textarea id="prog-application" name="application_info" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Display Order</label>
+                    <input type="number" id="prog-order" name="display_order" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Published</label>
+                    <input type="checkbox" name="is_published" checked>
+                </div>
+                <button type="submit" class="btn">Save</button>
+                <button type="button" onclick="clearProgrammeForm()" class="btn">Cancel</button>
+            </form>
+            <div id="programme-message" class="flash"></div>
+        </div>
+
+        <!-- Staff Profiles Section -->
+        <div class="section" id="staff">
+            <h2>Staff Profiles</h2>
+            
+            <h3>List Staff</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>Name</th><th>Title</th><th>Position</th><th>Published</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for staff in recent_staff %}
+                    <tr>
+                        <td>{{ staff.full_name }}</td>
+                        <td>{{ staff.academic_title or 'N/A' }}</td>
+                        <td>{{ staff.position or 'N/A' }}</td>
+                        <td>{% if staff.is_published %}Yes{% else %}No{% endif %}</td>
+                        <td>
+                            <a href="#" class="btn btn-info btn-sm" onclick="loadStaff({{ staff.id }})">Edit</a>
+                            <a href="#" class="btn btn-danger btn-sm" onclick="deleteStaff({{ staff.id }})">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h3>Add/Edit Staff</h3>
+            <form id="staff-form">
+                <input type="hidden" id="staff-id">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="staff-name" name="full_name" required>
+                </div>
+                <div class="form-group">
+                    <label>Academic Title</label>
+                    <input type="text" id="staff-title" name="academic_title">
+                </div>
+                <div class="form-group">
+                    <label>Position</label>
+                    <input type="text" id="staff-position" name="position">
+                </div>
+                <div class="form-group">
+                    <label>Biography</label>
+                    <textarea id="staff-biography" name="biography" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Qualifications</label>
+                    <textarea id="staff-quals" name="qualifications" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Research Interests</label>
+                    <textarea id="staff-research" name="research_interests" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="staff-email" name="email">
+                </div>
+                <div class="form-group">
+                    <label>Photo Filename</label>
+                    <input type="text" id="staff-photo" name="photo_filename">
+                    <small>Existing filename; leave blank to keep current</small>
+                </div>
+                <div class="form-group">
+                    <label>Display Order</label>
+                    <input type="number" id="staff-order" name="display_order" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Published</label>
+                    <input type="checkbox" name="is_published" checked>
+                </div>
+                <button type="submit" class="btn">Save</button>
+                <button type="button" onclick="clearStaffForm()" class="btn">Cancel</button>
+            </form>
+            <div id="staff-message" class="flash"></div>
+        </div>
+
+        <!-- Research Areas Section -->
+        <div class="section" id="research">
+            <h2>Research Areas</h2>
+            
+            <h3>List Research Areas</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>Title</th><th>Description</th><th>Published</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for area in recent_research %}
+                    <tr>
+                        <td>{{ area.title }}</td>
+                        <td>{{ area.description or 'N/A' | truncate:50 }}</td>
+                        <td>{% if area.is_published %}Yes{% else %}No{% endif %}</td>
+                        <td>
+                            <a href="#" class="btn btn-info btn-sm" onclick="loadResearch({{ area.id }})">Edit</a>
+                            <a href="#" class="btn btn-danger btn-sm" onclick="deleteResearch({{ area.id }})">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h3>Add/Edit Research Area</h3>
+            <form id="research-form">
+                <input type="hidden" id="research-id">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="research-title" name="title" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="research-desc" name="description" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Photo Filename</label>
+                    <input type="text" id="research-photo" name="photo_filename">
+                </div>
+                <div class="form-group">
+                    <label>Display Order</label>
+                    <input type="number" id="research-order" name="display_order" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Published</label>
+                    <input type="checkbox" name="is_published" checked>
+                </div>
+                <button type="submit" class="btn">Save</button>
+                <button type="button" onclick="clearResearchForm()" class="btn">Cancel</button>
+            </form>
+            <div id="research-message" class="flash"></div>
+        </div>
+
+        <!-- Facilities Section -->
+        <div class="section" id="facilities">
+            <h2>Facilities</h2>
+            
+            <h3>List Facilities</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>Title</th><th>Description</th><th>Published</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for fac in recent_facilities %}
+                    <tr>
+                        <td>{{ fac.title }}</td>
+                        <td>{{ fac.description or 'N/A' | truncate:50 }}</td>
+                        <td>{% if fac.is_published %}Yes{% else %}No{% endif %}</td>
+                        <td>
+                            <a href="#" class="btn btn-info btn-sm" onclick="loadFacility({{ fac.id }})">Edit</a>
+                            <a href="#" class="btn btn-danger btn-sm" onclick="deleteFacility({{ fac.id }})">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h3>Add/Edit Facility</h3>
+            <form id="facility-form">
+                <input type="hidden" id="facility-id">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="facility-title" name="title" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="facility-desc" name="description" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Photo Filename</label>
+                    <input type="text" id="facility-photo" name="photo_filename">
+                </div>
+                <div class="form-group">
+                    <label>Display Order</label>
+                    <input type="number" id="facility-order" name="display_order" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Published</label>
+                    <input type="checkbox" name="is_published" checked>
+                </div>
+                <button type="submit" class="btn">Save</button>
+                <button type="button" onclick="clearFacilityForm()" class="btn">Cancel</button>
+            </form>
+            <div id="facility-message" class="flash"></div>
+        </div>
+
+        <!-- Announcements Section -->
+        <div class="section" id="announcements">
+            <h2>Announcements</h2>
+            
+            <h3>List Announcements</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>ID</th><th>Title</th><th>Date</th><th>Published</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for ann in recent_announcements %}
+                    <tr>
+                        <td>{{ ann.id }}</td>
+                        <td>{{ ann.title }}</td>
+                        <td>{{ ann.date_posted.strftime('%Y-%m-%d') if ann.date_posted else 'N/A' }}</td>
+                        <td>{% if ann.is_published %}Yes{% else %}No{% endif %}</td>
+                        <td>
+                            <a href="#" class="btn btn-info btn-sm" onclick="loadAnnouncement({{ ann.id }})">Edit</a>
+                            <a href="#" class="btn btn-danger btn-sm" onclick="deleteAnnouncement({{ ann.id }})">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h3>Add/Edit Announcement</h3>
+            <form id="announcement-form">
+                <input type="hidden" id="announcement-id">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="ann-title" name="title" required>
+                </div>
+                <div class="form-group">
+                    <label>Caption</label>
+                    <input type="text" id="ann-caption" name="caption">
+                </div>
+                <div class="form-group">
+                    <label>Content</label>
+                    <textarea id="ann-content" name="content" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Published</label>
+                    <input type="checkbox" name="is_published" checked>
+                </div>
+                <button type="submit" class="btn">Save</button>
+                <button type="button" onclick="clearAnnouncementForm()" class="btn">Cancel</button>
+            </form>
+            <div id="announcement-message" class="flash"></div>
+        </div>
+
+        <!-- Gallery Section -->
+        <div class="section" id="gallery">
+            <h2>Gallery and Media</h2>
+            
+            <h3>List Gallery Images</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>ID</th><th>Filename</th><th>Caption</th><th>Description</th><th>Published</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for img in recent_gallery %}
+                    <tr>
+                        <td>{{ img.id }}</td>
+                        <td>{{ img.filename }}</td>
+                        <td>{{ img.caption or 'No caption' }}</td>
+                        <td>{{ img.description or '' | truncate:30 }}</td>
+                        <td>{% if img.is_published %}Yes{% else %}No{% endif %}</td>
+                        <td>
+                            <a href="#" class="btn btn-info btn-sm" onclick="loadGalleryImage({{ img.id }})">Edit</a>
+                            <a href="#" class="btn btn-danger btn-sm" onclick="deleteGalleryImage({{ img.id }})">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h3>Add/Edit Gallery Image</h3>
+            <form id="gallery-form" enctype="multipart/form-data">
+                <input type="hidden" id="gallery-image-id">
+                <div class="form-group">
+                    <label>Image</label>
+                    <input type="file" id="gallery-file" name="file" accept="image/*">
+                    <small>Supported: JPG, PNG, GIF, WebP. Maximum 5MB.</small>
+                </div>
+                <div class="form-group">
+                    <label>Caption</label>
+                    <input type="text" id="gallery-caption" name="caption">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="gallery-description" name="description" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Published</label>
+                    <input type="checkbox" name="is_published" checked>
+                </div>
+                <button type="submit" class="btn">Upload</button>
+                <button type="button" onclick="clearGalleryForm()" class="btn">Cancel</button>
+            </form>
+            <div id="gallery-message" class="flash"></div>
+        </div>
+
+        <!-- Contact Enquiries Section -->
+        <div class="section" id="enquiries">
+            <h2>Contact Enquiries</h2>
+            
+            <h3>List Enquiries</h3>
+            <table class="table">
+                <thead>
+                    <tr><th>ID</th><th>Name</th><th>Email</th><th>Subject</th><th>Date</th><th>Read</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for enq in enquiries %}
+                    <tr>
+                        <td>{{ enq.id }}</td>
+                        <td>{{ enq.name }}</td>
+                        <td>{{ enq.email }}</td>
+                        <td>{{ enq.subject }}</td>
+                        <td>{{ enq.created_at }}</td>
+                        <td>{% if enq.is_read %}Yes{% else %}No{% endif %}</td>
+                        <td>
+                            {% if not enq.is_read %}
+                            <a href="#" class="btn btn-info btn-sm" onclick="markRead({{ enq.id }})">Mark Read</a>
+                            {% endif %}
+                            <a href="#" class="btn btn-danger btn-sm" onclick="deleteEnquiry({{ enq.id }})">Delete</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h3>Statistics</h3>
+            <div class="stats-row" style="margin: 20px 0;">
+                <div class="stat-box">
+                    <h3>{{ unread_enquiries }}</h3>
+                    <p>Unread</p>
+                </div>
+                <div class="stat-box">
+                    <h3>{{ total_settings }}</h3>
+                    <p>Total</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Website Settings Section -->
+        <div class="section" id="settings">
+            <h2>Website Settings</h2>
+            
+            <h3>Site Settings</h3>
+            <form id="settings-form">
+                {% for key, value in settings.items %}
+                <div class="form-group">
+                    <label>{{ key }}</label>
+                    <input type="text" name="{{ key }}" value="{{ value or '' }}">
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn">Save All Settings</button>
+            </form>
+            <div id="settings-message" class="flash"></div>
+        </div>
+    </div>
+
+    <script>
+        // API base URL
+        const API_BASE = '/api';
+
+        // Show flash message
+        function showMessage(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="flash ${type}">${message}</div>`;
+            setTimeout(() => { element.innerHTML = ''; }, 5000);
+        }
+
+        // Department API calls
+        window.loadDepartment = function() {
+            fetch(`${API_BASE}/department-info`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('department-id').value = data.id || '';
+                    document.getElementById('department-name').value = data.name || '';
+                    document.getElementById('hod-name').value = data.hod_name || '';
+                    document.getElementById('hod-welcome').value = data.hod_welcome_message || '';
+                    document.getElementById('hod-photo').value = data.hod_photo_filename || '';
+                    document.getElementById('department-philosophy').value = data.department_philosophy || '';
+                    document.getElementById('department-aims').value = data.department_aims_objectives || '';
+                    document.getElementById('commitment').value = data.commitment_to_excellence || '';
+                    document.getElementById('department-history').value = data.department_history || '';
+                    document.getElementById('milestones').value = data.milestones || '';
+                    showMessage('department-message', 'Department information loaded', 'success');
+                })
+                .catch(error => showMessage('department-message', 'Error loading department data: ' + error, 'error'));
+        };
+
+        window.saveDepartment = function() {
+            const formData = {
+                name: document.getElementById('department-name').value,
+                hod_name: document.getElementById('hod-name').value,
+                hod_welcome_message: document.getElementById('hod-welcome').value,
+                hod_photo_filename: document.getElementById('hod-photo').value,
+                department_philosophy: document.getElementById('department-philosophy').value,
+                department_aims_objectives: document.getElementById('department-aims').value,
+                commitment_to_excellence: document.getElementById('commitment').value,
+                department_history: document.getElementById('department-history').value,
+                milestones: document.getElementById('milestones').value
+            };
+
+            fetch(`${API_BASE}/department-info`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(formData)
+            })
+            .then(response => response.json())
+            .then(data => showMessage('department-message', data.message || 'Department updated', 'success'))
+            .catch(error => showMessage('department-message', 'Error: ' + error, 'error'));
+        };
+
+        // Clear department form
+        function clearDepartmentForm() {
+            document.getElementById('department-form').reset();
+            document.getElementById('department-id').value = '';
+            hideMessage('department-message');
+        }
+
+        // Programme API calls
+        window.loadProgramme = function(id) {
+            fetch(`${API_BASE}/academic-programmes/${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('programme-id').value = data.id;
+                    document.getElementById('prog-title').value = data.title;
+                    document.getElementById('prog-description').value = data.description || '';
+                    document.getElementById('prog-category').value = data.category || '';
+                    document.getElementById('prog-level').value = data.level || '';
+                    document.getElementById('prog-duration').value = data.duration || '';
+                    document.getElementById('prog-requirements').value = data.requirements || '';
+                    document.getElementById('prog-application').value = data.application_info || '';
+                    document.getElementById('prog-order').value = data.display_order || 0;
+                    document.querySelector('input[name="is_published"]').checked = data.is_published;
+                    showMessage('programme-message', 'Programme loaded for editing', 'success');
+                })
+                .catch(error => showMessage('programme-message', 'Error loading programme: ' + error, 'error'));
+        };
+
+        window.saveProgramme = function() {
+            const formData = {
+                title: document.getElementById('prog-title').value,
+                description: document.getElementById('prog-description').value,
+                category: document.getElementById('prog-category').value,
+                level: document.getElementById('prog-level').value,
+                duration: document.getElementById('prog-duration').value,
+                application_info: document.getElementById('prog-application').value,
+                display_order: document.getElementById('prog-order').value,
+                is_published: document.querySelector('input[name="is_published"]').checked
+            };
+
+            fetch(`${API_BASE}/academic-programmes`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(formData)
+            })
+            .then(response => response.json())
+            .then(data => showMessage('programme-message', data.message || 'Programme saved', 'success'))
+            .catch(error => showMessage('programme-message', 'Error: ' + error, 'error'));
+        };
+
+        window.deleteProgramme = function(id) {
+            if(confirm('Delete academic programme ID ' + id + '?')) {
+                fetch(`${API_BASE}/academic-programmes/${id}`, { method: 'DELETE' })
+                    .then(() => { loadProgrammes(); showMessage('programme-message', 'Programme deleted', 'success'); })
+                    .catch(error => showMessage('programme-message', 'Error: ' + error, 'error'));
+            }
+        };
+
+        function clearProgrammeForm() {
+            document.getElementById('programme-form').reset();
+            document.getElementById('programme-id').value = '';
+            hideMessage('programme-message');
+        }
+
+        // Similar patterns for Staff, Research, Facilities, Announcements, Gallery, Enquiries, Settings...
+        // (omitted for brevity - follow the same pattern as above)
+
+        // Staff calls
+        window.loadStaff = function(id) {
+            fetch(`${API_BASE}/staff-profiles/${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('staff-id').value = data.id;
+                    document.getElementById('staff-name').value = data.full_name;
+                    document.getElementById('staff-title').value = data.academic_title || '';
+                    document.getElementById('staff-position').value = data.position || '';
+                    document.getElementById('staff-biography').value = data.biography || '';
+                    document.getElementById('staff-quals').value = data.qualifications || '';
+                    document.getElementById('staff-research').value = data.research_interests || '';
+                    document.getElementById('staff-email').value = data.email || '';
+                    document.getElementById('staff-photo').value = data.photo_filename || '';
+                    document.getElementById('staff-order').value = data.display_order || 0;
+                    document.querySelector('input[name="is_published"]').checked = data.is_published;
+                    showMessage('staff-message', 'Staff profile loaded', 'success');
+                })
+                .catch(error => showMessage('staff-message', 'Error: ' + error, 'error'));
+        };
+
+        window.saveStaff = function() {
+            const formData = {
+                full_name: document.getElementById('staff-name').value,
+                academic_title: document.getElementById('staff-title').value,
+                position: document.getElementById('staff-position').value,
+                biography: document.getElementById('staff-biography').value,
+                qualifications: document.getElementById('staff-quals').value,
+                research_interests: document.getElementById('staff-research').value,
+                email: document.getElementById('staff-email').value,
+                photo_filename: document.getElementById('staff-photo').value,
+                display_order: document.getElementById('staff-order').value,
+                is_published: document.querySelector('input[name="is_published"]').checked
+            };
+
+            fetch(`${API_BASE}/staff-profiles`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(formData)
+            })
+            .then(response => response.json())
+            .then(data => showMessage('staff-message', data.message || 'Staff profile saved', 'success'))
+            .catch(error => showMessage('staff-message', 'Error: ' + error, 'error'));
+        };
+
+        window.deleteStaff = function(id) {
+            if(confirm('Delete staff profile ID ' + id + '?')) {
+                fetch(`${API_BASE}/staff-profiles/${id}`, { method: 'DELETE' })
+                    .then(() => { loadStaffs(); showMessage('staff-message', 'Staff deleted', 'success'); })
+                    .catch(error => showMessage('staff-message', 'Error: ' + error, 'error'));
+            }
+        };
+
+        function clearStaffForm() {
+            document.getElementById('staff-form').reset();
+            document.getElementById('staff-id').value = '';
+            hideMessage('staff-message');
+        }
+
+        // Research calls
+        window.loadResearch = function(id) {
+            fetch(`${API_BASE}/research-areas/${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('research-id').value = data.id;
+                    document.getElementById('research-title').value = data.title;
+                    document.getElementById('research-desc').value = data.description || '';
+                    document.getElementById('research-photo').value = data.photo_filename || '';
+                    document.getElementById('research-order').value = data.display_order || 0;
+                    document.querySelector('input[name="is_published"]').checked = data.is_published;
+                    showMessage('research-message', 'Research area loaded', 'success');
+                })
+                .catch(error => showMessage('research-message', 'Error: ' + error, 'error'));
+        };
+
+        window.saveResearch = function() {
+            const formData = {
+                title: document.getElementById('research-title').value,
+                description: document.getElementById('research-desc').value,
+                photo_filename: document.getElementById('research-photo').value,
+                display_order: document.getElementById('research-order').value,
+                is_published: document.querySelector('input[name="is_published"]').checked
+            };
+
+            fetch(`${API_BASE}/research-areas`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(formData)
+            })
+            .then(response => response.json())
+            .then(data => showMessage('research-message', data.message || 'Research area saved', 'success'))
+            .catch(error => showMessage('research-message', 'Error: ' + error, 'error'));
+        };
+
+        window.deleteResearch = function(id) {
+            if(confirm('Delete research area ID ' + id + '?')) {
+                fetch(`${API_BASE}/research-areas/${id}`, { method: 'DELETE' })
+                    .then(() => { loadResearches(); showMessage('research-message', 'Research area deleted', 'success'); })
+                    .catch(error => showMessage('research-message', 'Error: ' + error, 'error'));
+            }
+        };
+
+        function clearResearchForm() {
+            document.getElementById('research-form').reset();
+            document.getElementById('research-id').value = '';
+            hideMessage('research-message');
+        }
+
+        // Facility calls
+        window.loadFacility = function(id) {
+            fetch(`${API_BASE}/facilities/${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('facility-id').value = data.id;
+                    document.getElementById('facility-title').value = data.title;
+                    document.getElementById('facility-desc').value = data.description || '';
+                    document.getElementById('facility-photo').value = data.photo_filename || '';
+                    document.getElementById('facility-order').value = data.display_order || 0;
+                    document.querySelector('input[name="is_published"]').checked = data.is_published;
+                    showMessage('facility-message', 'Facility loaded', 'success');
+                })
+                .catch(error => showMessage('facility-message', 'Error: ' + error, 'error'));
+        };
+
+        window.saveFacility = function() {
+            const formData = {
+                title: document.getElementById('facility-title').value,
+                description: document.getElementById('facility-desc').value,
+                photo_filename: document.getElementById('facility-photo').value,
+                display_order: document.getElementById('facility-order').value,
+                is_published: document.querySelector('input[name="is_published"]').checked
+            };
+
+            fetch(`${API_BASE}/facilities`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(formData)
+            })
+            .then(response => response.json())
+            .then(data => showMessage('facility-message', data.message || 'Facility saved', 'success'))
+            .catch(error => showMessage('facility-message', 'Error: ' + error, 'error'));
+        };
+
+        window.deleteFacility = function(id) {
+            if(confirm('Delete facility ID ' + id + '?')) {
+                fetch(`${API_BASE}/facilities/${id}`, { method: 'DELETE' })
+                    .then(() => { loadFacilities(); showMessage('facility-message', 'Facility deleted', 'success'); })
+                    .catch(error => showMessage('facility-message', 'Error: ' + error, 'error'));
+            }
+        };
+
+        function clearFacilityForm() {
+            document.getElementById('facility-form').reset();
+            document.getElementById('facility-id').value = '';
+            hideMessage('facility-message');
+        }
+
+        // Announcement calls
+        window.loadAnnouncement = function(id) {
+            fetch(`${API_BASE}/announcements/${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('announcement-id').value = data.id;
+                    document.getElementById('ann-title').value = data.title;
+                    document.getElementById('ann-caption').value = data.caption || '';
+                    document.getElementById('ann-content').value = data.content || '';
+                    document.querySelector('input[name="is_published"]').checked = data.is_published;
+                    showMessage('announcement-message', 'Announcement loaded', 'success');
+                })
+                .catch(error => showMessage('announcement-message', 'Error: ' + error, 'error'));
+        };
+
+        window.saveAnnouncement = function() {
+            const formData = {
+                title: document.getElementById('ann-title').value,
+                caption: document.getElementById('ann-caption').value,
+                content: document.getElementById('ann-content').value,
+                is_published: document.querySelector('input[name="is_published"]').checked
+            };
+
+            fetch(`${API_BASE}/announcements`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(formData)
+            })
+            .then(response => response.json())
+            .then(data => showMessage('announcement-message', data.message || 'Announcement saved', 'success'))
+            .catch(error => showMessage('announcement-message', 'Error: ' + error, 'error'));
+        };
+
+        window.deleteAnnouncement = function(id) {
+            if(confirm('Delete announcement ID ' + id + '?')) {
+                fetch(`${API_BASE}/announcements/${id}`, { method: 'DELETE' })
+                    .then(() => { loadAnnouncements(); showMessage('announcement-message', 'Announcement deleted', 'success'); })
+                    .catch(error => showMessage('announcement-message', 'Error: ' + error, 'error'));
+            }
+        };
+
+        function clearAnnouncementForm() {
+            document.getElementById('announcement-form').reset();
+            document.getElementById('announcement-id').value = '';
+            hideMessage('announcement-message');
+        }
+
+        // Gallery calls
+        window.loadGalleryImage = function(id) {
+            fetch(`${API_BASE}/gallery/${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('gallery-image-id').value = data.id;
+                    document.getElementById('gallery-caption').value = data.caption || '';
+                    document.getElementById('gallery-description').value = data.description || '';
+                    // For editing, we set the filename from the existing record
+                    document.getElementById('gallery-file').value = data.filename;
+                    document.querySelector('input[name="is_published"]').checked = data.is_published;
+                    showMessage('gallery-message', 'Gallery image loaded', 'success');
+                })
+                .catch(error => showMessage('gallery-message', 'Error: ' + error, 'error'));
+        };
+
+        window.saveGalleryImage = function() {
+            const formData = new FormData(document.getElementById('gallery-form'));
+            fetch(`${API_BASE}/gallery`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => showMessage('gallery-message', data.message || 'Gallery image saved', 'success'))
+            .catch(error => showMessage('gallery-message', 'Error: ' + error, 'error'));
+        };
+
+        window.deleteGalleryImage = function(id) {
+            if(confirm('Delete gallery image ID ' + id + '?')) {
+                fetch(`${API_BASE}/gallery/${id}`, { method: 'DELETE' })
+                    .then(() => { loadGalleryImages(); showMessage('gallery-message', 'Gallery image deleted', 'success'); })
+                    .catch(error => showMessage('gallery-message', 'Error: ' + error, 'error'));
+            }
+        };
+
+        function clearGalleryForm() {
+            document.getElementById('gallery-form').reset();
+            document.getElementById('gallery-image-id').value = '';
+            hideMessage('gallery-message');
+        }
+
+        // Enquiry calls
+        window.markRead = function(id) {
+            fetch(`${API_BASE}/contact-enquiries/${id}/read`, { method: 'PUT' })
+                .then(() => { loadEnquiries(); showMessage('enquiries-message', 'Enquiry marked as read', 'success'); })
+                .catch(error => showMessage('enquiries-message', 'Error: ' + error, 'error'));
+        };
+
+        window.deleteEnquiry = function(id) {
+            if(confirm('Delete enquiry ID ' + id + '?')) {
+                fetch(`${API_BASE}/contact-enquiries/${id}`, { method: 'DELETE' })
+                    .then(() => { loadEnquiries(); showMessage('enquiries-message', 'Enquiry deleted', 'success'); })
+                    .catch(error => showMessage('enquiries-message', 'Error: ' + error, 'error'));
+            }
+        };
+
+        function loadEnquiries() {
+            fetch(`${API_BASE}/contact-enquiries`)
+                .then(response => response.json())
+                .then(data => {
+                    const tbody = document.querySelector('#enquiries tbody');
+                    tbody.innerHTML = '';
+                    let unread = 0;
+                    data.forEach(enq => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${enq.id}</td>
+                            <td>${enq.name}</td>
+                            <td>${enq.email}</td>
+                            <td>${enq.subject}</td>
+                            <td>${enq.created_at}</td>
+                            <td>${enq.is_read ? 'Yes' : 'No'}</td>
+                            <td>
+                                ${!enq.is_read ? `<a href="#" class="btn btn-info btn-sm" onclick="markRead(${enq.id})">Mark Read</a>` : ''}
+                                <a href="#" class="btn btn-danger btn-sm" onclick="deleteEnquiry(${enq.id})">Delete</a>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                        if(!enq.is_read) unread++;
+                    });
+                    showMessage('enquiries-message', `${data.length} enquiries loaded (${unread} unread)`, 'success');
+                })
+                .catch(error => showMessage('enquiries-message', 'Error: ' + error, 'error'));
+        }
+
+        // Settings calls
+        window.loadSettings = function() {
+            fetch(`${API_BASE}/settings/website_title`)
+                .then(response => response.json())
+                .then(data => {
+                    // Load all settings
+                    const settings = {};
+                    // We'll load each setting individually or use a single endpoint
+                    // For now, just show the ones we have
+                    document.querySelectorAll('#settings-form input').forEach(input => {
+                        const key = input.name;
+                        fetch(`${API_BASE}/settings/${key}`)
+                            .then(response => response.json())
+                            .then(data => {
+                                input.value = data.value || '';
+                            });
+                    });
+                    showMessage('settings-message', 'Settings loaded', 'success');
+                })
+                .catch(error => showMessage('settings-message', 'Error: ' + error, 'error'));
+        };
+
+        window.saveSettings = function() {
+            const formData = new FormData(document.getElementById('settings-form'));
+            fetch(`${API_BASE}/settings`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => showMessage('settings-message', data.message || 'Settings saved', 'success'))
+            .catch(error => showMessage('settings-message', 'Error: ' + error, 'error'));
+        };
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDepartment();
+            loadProgrammes();
+            loadStaffs();
+            loadResearches();
+            loadFacilities();
+            loadAnnouncements();
+            loadGalleryImages();
+            loadEnquiries();
+            loadSettings();
+        });
+
+        // Helper functions
+        function showMessage(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="flash ${type}">${message}</div>`;
+        }
+
+        function hideMessage(elementId) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = '';
+        }
+    </script>
+</body>
+</html>
